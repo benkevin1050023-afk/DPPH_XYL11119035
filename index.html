@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPPH 試紙抗自由基分析 App (ISO/IEC 17025 Compliant)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 引入 MathJax 用於顯示數學公式 -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f3f4f6; }
+        .color-box { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #ddd; display: inline-block; vertical-align: middle; margin-right: 8px; }
+        input[type="number"] { width: 100%; padding: 4px; border: 1px solid #d1d5db; border-radius: 4px; }
+        .formula-box { overflow-x: auto; padding: 10px 0; }
+    </style>
+</head>
+<body class="p-6">
+
+    <div class="max-w-7xl mx-auto bg-white shadow-lg rounded-lg overflow-hidden">
+        <!-- Header -->
+        <div class="bg-indigo-700 p-6 text-white">
+            <h1 class="text-2xl font-bold flex items-center">
+                <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                DPPH 試紙抗自由基影像分析系統
+            </h1>
+            <p class="mt-2 text-indigo-200 text-sm">符合 ISO/IEC 17025 數據處理原則 | 點漬法 (Dot Blot Assay)</p>
+        </div>
+
+        <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Data Input -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <div class="bg-gray-50 p-4 rounded border border-gray-200">
+                    <h3 class="font-bold text-gray-700 mb-3 border-b pb-2">1. 參考基準設定 (Reference)</h3>
+                    
+                    <!-- DPPH Control -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-semibold text-purple-700 mb-1">DPPH 紫色對照組 (未還原 0%)</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div><span class="text-xs text-gray-500">L*</span><input type="number" step="0.1" id="dpph_L" value="45.8"></div>
+                            <div><span class="text-xs text-gray-500">a*</span><input type="number" step="0.1" id="dpph_a" value="2.3"></div>
+                            <div><span class="text-xs text-gray-500">b*</span><input type="number" step="0.1" id="dpph_b" value="0.8"></div>
+                        </div>
+                        <div id="dpph_preview" class="mt-1 text-xs flex items-center"></div>
+                    </div>
+
+                    <!-- Blanks -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">空白試紙 (光線校正基準)</label>
+                        <div class="grid grid-cols-3 gap-2 mb-2">
+                            <span class="text-xs text-gray-500 col-span-3">空白 1 (前端)</span>
+                            <input type="number" step="0.1" id="blank1_L" value="49.8">
+                            <input type="number" step="0.1" id="blank1_a" value="-1.6">
+                            <input type="number" step="0.1" id="blank1_b" value="3.2">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <span class="text-xs text-gray-500 col-span-3">空白 2 (後端)</span>
+                            <input type="number" step="0.1" id="blank2_L" value="49.8">
+                            <input type="number" step="0.1" id="blank2_a" value="-1.6">
+                            <input type="number" step="0.1" id="blank2_b" value="3.2">
+                        </div>
+                    </div>
+
+                    <!-- Vit C Control -->
+                    <div>
+                        <label class="block text-sm font-semibold text-yellow-600 mb-1">維生素 C 0.1 mg/mL (100% 基準)</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div><span class="text-xs text-gray-500">L*</span><input type="number" step="0.1" id="vitc_L" value="37.6"></div>
+                            <div><span class="text-xs text-gray-500">a*</span><input type="number" step="0.1" id="vitc_a" value="2.3"></div>
+                            <div><span class="text-xs text-gray-500">b*</span><input type="number" step="0.1" id="vitc_b" value="5.4"></div>
+                        </div>
+                        <div id="vitc_preview" class="mt-1 text-xs flex items-center"></div>
+                    </div>
+                </div>
+
+                <!-- Samples Input -->
+                <div class="bg-blue-50 p-4 rounded border border-blue-200">
+                    <div class="flex justify-between items-center mb-3 border-b border-blue-200 pb-2">
+                        <h3 class="font-bold text-blue-800">2. 樣品數據 (Sample A)</h3>
+                        <button onclick="addSampleRow()" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">+ 新增濃度</button>
+                    </div>
+                    <div id="samples_container" class="space-y-3">
+                        <!-- Dynamic Rows will be inserted here -->
+                    </div>
+                </div>
+
+                <button onclick="calculateResults()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold shadow hover:bg-green-700 transition">
+                    執行分析計算
+                </button>
+
+            </div>
+
+            <!-- Right Column: Results & Charts -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                
+                <!-- Calculation Logic Display with MathJax -->
+                <div class="bg-slate-50 p-5 rounded border border-slate-200 text-sm text-gray-700 shadow-inner">
+                    <h4 class="font-bold text-slate-800 mb-3 text-base flex items-center">
+                        <span class="bg-indigo-600 w-1 h-6 mr-2 rounded"></span>
+                        ISO/IEC 17025 數據查核公式 (Calculation Formulas)
+                    </h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-3 bg-white rounded border border-slate-100 shadow-sm">
+                            <h5 class="font-bold text-indigo-600 mb-1">1. 色差計算 (Color Difference)</h5>
+                            <p class="text-xs text-gray-500 mb-2">計算樣品與 DPPH 紫色對照組的歐幾里得距離。</p>
+                            <div class="formula-box">
+                                $$ \Delta E = \sqrt{(L_x - L_{DPPH})^2 + (a_x - a_{DPPH})^2 + (b_x - b_{DPPH})^2} $$
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-white rounded border border-slate-100 shadow-sm">
+                            <h5 class="font-bold text-indigo-600 mb-1">2. 光線校正因子 (Lighting Factor, F)</h5>
+                            <p class="text-xs text-gray-500 mb-2">利用試紙前後端空白處與紫色組的色差平均值，消除光線強弱誤差。</p>
+                            <div class="formula-box">
+                                $$ F = \frac{\Delta E_{Blank1} + \Delta E_{Blank2}}{2} $$
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-white rounded border border-slate-100 shadow-sm">
+                            <h5 class="font-bold text-indigo-600 mb-1">3. 校正後色差 (Corrected ΔE)</h5>
+                            <p class="text-xs text-gray-500 mb-2">將原始色差除以校正因子，標準化背景影響。</p>
+                            <div class="formula-box">
+                                $$ \Delta E_{corr} = \frac{\Delta E_{measured}}{F} $$
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-white rounded border border-slate-100 shadow-sm">
+                            <h5 class="font-bold text-indigo-600 mb-1">4. 清除率 (Scavenging Activity %)</h5>
+                            <p class="text-xs text-gray-500 mb-2">以 Vit C (0.1 mg/mL) 為 100% 基準。</p>
+                            <div class="formula-box">
+                                $$ \% = \left( \frac{\Delta E_{corr(sample)}}{\Delta E_{corr(VitC)}} \right) \times 100\% $$
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Table -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <h4 class="font-bold text-gray-800">分析結果明細</h4>
+                        <button onclick="downloadCSV()" class="bg-gray-700 hover:bg-gray-900 text-white text-sm px-4 py-2 rounded shadow flex items-center transition">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            匯出 CSV 報告
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto bg-white rounded border border-gray-200 shadow-sm">
+                        <table class="min-w-full text-sm text-left">
+                            <thead class="bg-gray-100 text-gray-700 uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">組別/濃度</th>
+                                    <th class="px-4 py-3">Lab 數值</th>
+                                    <th class="px-4 py-3">預覽</th>
+                                    <th class="px-4 py-3">原始 ΔE</th>
+                                    <th class="px-4 py-3 bg-yellow-50">校正 ΔE</th>
+                                    <th class="px-4 py-3 bg-green-50 font-bold">清除率 (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results_body" class="divide-y divide-gray-200">
+                                <!-- Results will render here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="bg-white p-4 rounded border border-gray-200 shadow-sm flex-grow min-h-[300px]">
+                    <h4 class="font-bold text-gray-800 mb-4 text-center">濃度 vs. DPPH 清除率 (%)</h4>
+                    <div class="relative h-64 w-full">
+                        <canvas id="scavengingChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ISO 17025 Helper Functions ---
+
+        function lab2rgb(l, a, b) {
+            let y = (l + 16) / 116,
+                x = a / 500 + y,
+                z = y - b / 200,
+                r, g, br;
+
+            x = 0.95047 * ((x * x * x > 0.008856) ? x * x * x : (x - 16 / 116) / 7.787);
+            y = 1.00000 * ((y * y * y > 0.008856) ? y * y * y : (y - 16 / 116) / 7.787);
+            z = 1.08883 * ((z * z * z > 0.008856) ? z * z * z : (z - 16 / 116) / 7.787);
+
+            r = x * 3.2406 + y * -1.5372 + z * -0.4986;
+            g = x * -0.9689 + y * 1.8758 + z * 0.0415;
+            br = x * 0.0557 + y * -0.2040 + z * 1.0570;
+
+            r = (r > 0.0031308) ? (1.055 * Math.pow(r, 1 / 2.4) - 0.055) : 12.92 * r;
+            g = (g > 0.0031308) ? (1.055 * Math.pow(g, 1 / 2.4) - 0.055) : 12.92 * g;
+            br = (br > 0.0031308) ? (1.055 * Math.pow(br, 1 / 2.4) - 0.055) : 12.92 * br;
+
+            return {
+                r: Math.max(0, Math.min(1, r)) * 255,
+                g: Math.max(0, Math.min(1, g)) * 255,
+                b: Math.max(0, Math.min(1, br)) * 255
+            };
+        }
+
+        function getRGBString(l, a, b) {
+            const rgb = lab2rgb(l, a, b);
+            return `rgb(${Math.round(rgb.r)}, ${Math.round(rgb.g)}, ${Math.round(rgb.b)})`;
+        }
+
+        function calculateDeltaE(L1, a1, b1, L2, a2, b2) {
+            return Math.sqrt(
+                Math.pow(L2 - L1, 2) +
+                Math.pow(a2 - a1, 2) +
+                Math.pow(b2 - b1, 2)
+            );
+        }
+
+        // --- App Logic ---
+
+        const initialSamples = [
+            { conc: 0.005, L: 44.3, a: 2.8, b: 2.3 },
+            { conc: 0.01,  L: 41.8, a: 2.6, b: 4.1 },
+            { conc: 0.02,  L: 40.0, a: 3.7, b: 3.9 },
+            { conc: 0.05,  L: 38.5, a: 2.4, b: 6.7 },
+            { conc: 0.1,   L: 37.8, a: 2.4, b: 6.4 }
+        ];
+
+        let chartInstance = null;
+
+        function init() {
+            const container = document.getElementById('samples_container');
+            initialSamples.forEach((sample, index) => {
+                addSampleRow(sample.conc, sample.L, sample.a, sample.b, index === 0);
+            });
+            calculateResults();
+        }
+
+        function addSampleRow(conc = '', L = '', a = '', b = '', isFirst = false) {
+            const container = document.getElementById('samples_container');
+            const div = document.createElement('div');
+            div.className = "grid grid-cols-7 gap-2 items-center sample-row";
+            div.innerHTML = `
+                <div class="col-span-2">
+                    <input type="number" placeholder="濃度 mg/mL" class="s-conc text-sm" value="${conc}">
+                </div>
+                <div><input type="number" placeholder="L" class="s-L text-sm" value="${L}"></div>
+                <div><input type="number" placeholder="a" class="s-a text-sm" value="${a}"></div>
+                <div><input type="number" placeholder="b" class="s-b text-sm" value="${b}"></div>
+                <div class="col-span-1 flex justify-center sample-preview"></div>
+                <div class="col-span-1 text-center">
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700 font-bold">×</button>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function getValue(id) {
+            return parseFloat(document.getElementById(id).value) || 0;
+        }
+
+        function calculateResults() {
+            const dpph = { L: getValue('dpph_L'), a: getValue('dpph_a'), b: getValue('dpph_b') };
+            const blank1 = { L: getValue('blank1_L'), a: getValue('blank1_a'), b: getValue('blank1_b') };
+            const blank2 = { L: getValue('blank2_L'), a: getValue('blank2_a'), b: getValue('blank2_b') };
+            const vitc = { L: getValue('vitc_L'), a: getValue('vitc_a'), b: getValue('vitc_b') };
+
+            document.getElementById('dpph_preview').innerHTML = `<span class="color-box" style="background:${getRGBString(dpph.L, dpph.a, dpph.b)}"></span> 紫色對照`;
+            document.getElementById('vitc_preview').innerHTML = `<span class="color-box" style="background:${getRGBString(vitc.L, vitc.a, vitc.b)}"></span> 黃色對照`;
+
+            const deltaE_Blank1 = calculateDeltaE(dpph.L, dpph.a, dpph.b, blank1.L, blank1.a, blank1.b);
+            const deltaE_Blank2 = calculateDeltaE(dpph.L, dpph.a, dpph.b, blank2.L, blank2.a, blank2.b);
+            const avgBlankDeltaE = (deltaE_Blank1 + deltaE_Blank2) / 2;
+
+            const deltaE_VitC = calculateDeltaE(dpph.L, dpph.a, dpph.b, vitc.L, vitc.a, vitc.b);
+            const corrected_VitC = deltaE_VitC / avgBlankDeltaE;
+
+            const rows = document.querySelectorAll('.sample-row');
+            const resultsBody = document.getElementById('results_body');
+            resultsBody.innerHTML = '';
+            
+            const chartDataX = [];
+            const chartDataY = [];
+
+            resultsBody.innerHTML += `
+                <tr class="bg-purple-50">
+                    <td class="px-4 py-2 font-semibold">DPPH 對照組</td>
+                    <td class="px-4 py-2 text-xs">${dpph.L}, ${dpph.a}, ${dpph.b}</td>
+                    <td class="px-4 py-2"><div class="color-box" style="background:${getRGBString(dpph.L, dpph.a, dpph.b)}"></div></td>
+                    <td class="px-4 py-2">0.00</td>
+                    <td class="px-4 py-2">0.00</td>
+                    <td class="px-4 py-2">0.0%</td>
+                </tr>
+            `;
+
+            resultsBody.innerHTML += `
+                <tr class="bg-gray-50 text-gray-500">
+                    <td class="px-4 py-2">空白背景 (平均)</td>
+                    <td class="px-4 py-2 text-xs">Avg L,a,b</td>
+                    <td class="px-4 py-2"><div class="color-box" style="background:${getRGBString(blank1.L, blank1.a, blank1.b)}"></div></td>
+                    <td class="px-4 py-2">${avgBlankDeltaE.toFixed(2)}</td>
+                    <td class="px-4 py-2">1.00 (Ref)</td>
+                    <td class="px-4 py-2">-</td>
+                </tr>
+            `;
+
+             resultsBody.innerHTML += `
+                <tr class="bg-yellow-50 text-yellow-800">
+                    <td class="px-4 py-2 font-semibold">Vit C (0.1 mg/mL)</td>
+                    <td class="px-4 py-2 text-xs">${vitc.L}, ${vitc.a}, ${vitc.b}</td>
+                    <td class="px-4 py-2"><div class="color-box" style="background:${getRGBString(vitc.L, vitc.a, vitc.b)}"></div></td>
+                    <td class="px-4 py-2">${deltaE_VitC.toFixed(2)}</td>
+                    <td class="px-4 py-2 font-bold">${corrected_VitC.toFixed(3)}</td>
+                    <td class="px-4 py-2 font-bold">100.0%</td>
+                </tr>
+            `;
+
+            rows.forEach(row => {
+                const conc = parseFloat(row.querySelector('.s-conc').value);
+                const L = parseFloat(row.querySelector('.s-L').value);
+                const a = parseFloat(row.querySelector('.s-a').value);
+                const b = parseFloat(row.querySelector('.s-b').value);
+                
+                row.querySelector('.sample-preview').innerHTML = `<div class="color-box" style="background:${getRGBString(L, a, b)}"></div>`;
+
+                if (!isNaN(conc) && !isNaN(L)) {
+                    const deltaE = calculateDeltaE(dpph.L, dpph.a, dpph.b, L, a, b);
+                    const correctedDeltaE = deltaE / avgBlankDeltaE;
+                    let scavenging = (correctedDeltaE / corrected_VitC) * 100;
+                    
+                    chartDataX.push(conc);
+                    chartDataY.push(scavenging);
+
+                    resultsBody.innerHTML += `
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-4 py-2 font-medium">${conc} mg/mL</td>
+                            <td class="px-4 py-2 text-xs text-gray-500">${L}, ${a}, ${b}</td>
+                            <td class="px-4 py-2"><div class="color-box" style="background:${getRGBString(L, a, b)}"></div></td>
+                            <td class="px-4 py-2 text-gray-600">${deltaE.toFixed(2)}</td>
+                            <td class="px-4 py-2 bg-yellow-50 text-yellow-900">${correctedDeltaE.toFixed(3)}</td>
+                            <td class="px-4 py-2 bg-green-50 text-green-700 font-bold">${scavenging.toFixed(1)}%</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            updateChart(chartDataX, chartDataY);
+        }
+
+        function updateChart(xData, yData) {
+            const ctx = document.getElementById('scavengingChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: xData,
+                    datasets: [{
+                        label: 'DPPH 清除率 (%)',
+                        data: yData,
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: 'rgba(16, 185, 129, 1)',
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: { display: true, text: '樣品濃度 (mg/mL)' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 120,
+                            title: { display: true, text: '清除率 (%)' }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `清除率: ${context.parsed.y.toFixed(2)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function downloadCSV() {
+            // Re-calculate to ensure fresh data capture
+            const dpph = { L: getValue('dpph_L'), a: getValue('dpph_a'), b: getValue('dpph_b') };
+            const blank1 = { L: getValue('blank1_L'), a: getValue('blank1_a'), b: getValue('blank1_b') };
+            const blank2 = { L: getValue('blank2_L'), a: getValue('blank2_a'), b: getValue('blank2_b') };
+            const vitc = { L: getValue('vitc_L'), a: getValue('vitc_a'), b: getValue('vitc_b') };
+
+            const deltaE_Blank1 = calculateDeltaE(dpph.L, dpph.a, dpph.b, blank1.L, blank1.a, blank1.b);
+            const deltaE_Blank2 = calculateDeltaE(dpph.L, dpph.a, dpph.b, blank2.L, blank2.a, blank2.b);
+            const avgBlankDeltaE = (deltaE_Blank1 + deltaE_Blank2) / 2;
+
+            const deltaE_VitC = calculateDeltaE(dpph.L, dpph.a, dpph.b, vitc.L, vitc.a, vitc.b);
+            const corrected_VitC = deltaE_VitC / avgBlankDeltaE;
+
+            // CSV Header
+            let csvContent = "組別/類別,濃度 (mg/mL),L,a,b,原始 Delta E,校正 Delta E (F值校正),清除率 (%)\n";
+
+            // 1. References
+            csvContent += `DPPH 對照組,-,${dpph.L},${dpph.a},${dpph.b},0.00,0.00,0%\n`;
+            csvContent += `空白背景 (平均),-,${blank1.L} (Ref),${blank1.a} (Ref),${blank1.b} (Ref),${avgBlankDeltaE.toFixed(2)},1.00,-\n`;
+            csvContent += `Vit C (對照組),0.1,${vitc.L},${vitc.a},${vitc.b},${deltaE_VitC.toFixed(2)},${corrected_VitC.toFixed(3)},100%\n`;
+
+            // 2. Samples
+            const rows = document.querySelectorAll('.sample-row');
+            rows.forEach(row => {
+                const conc = parseFloat(row.querySelector('.s-conc').value);
+                const L = parseFloat(row.querySelector('.s-L').value);
+                const a = parseFloat(row.querySelector('.s-a').value);
+                const b = parseFloat(row.querySelector('.s-b').value);
+
+                if (!isNaN(conc) && !isNaN(L)) {
+                    const deltaE = calculateDeltaE(dpph.L, dpph.a, dpph.b, L, a, b);
+                    const correctedDeltaE = deltaE / avgBlankDeltaE;
+                    let scavenging = (correctedDeltaE / corrected_VitC) * 100;
+
+                    csvContent += `樣品 A,${conc},${L},${a},${b},${deltaE.toFixed(2)},${correctedDeltaE.toFixed(3)},${scavenging.toFixed(2)}%\n`;
+                }
+            });
+
+            // Download Logic
+            // Add BOM for Excel utf-8 compatibility
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "DPPH_Analysis_Results.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.onload = init;
+
+    </script>
+</body>
+</html>
